@@ -1,39 +1,48 @@
-# CLAUDE.md
+# CLAUDE.md — VSF Pipeline RCA Agent
 
-Agent giám sát pipeline dữ liệu: khi có lỗi thì thu bằng chứng, phân tích nguyên nhân gốc, đề xuất khắc phục, và chỉ
-retry/backfill sau khi On-call duyệt.
+File này Claude Code đọc mỗi phiên. Đặc tả đầy đủ nằm ở [`docs/SPEC.md`](../docs/SPEC.md) và kế hoạch ở [`plans/pipeline-rca-agent.md`](../plans/pipeline-rca-agent.md).
 
-- `docs/SPEC.md`: phạm vi, kiến trúc, hợp đồng dữ liệu, kịch bản lỗi. Đọc trước khi viết module nào.
-- `plans/pipeline-rca-agent.md`: các bước xây và tiến độ.
+## Dự án là gì
 
-## Luật cứng, không được vi phạm
+AI Agent giám sát pipeline dữ liệu và phân tích nguyên nhân gốc (RCA). Khi pipeline lỗi hoặc dữ liệu trễ, hệ thống tự thu thập bằng chứng (đã che bí mật), xếp hạng tối đa 3 giả thuyết kèm trích dẫn nguyên văn, tra `policy/playbook.yml` để đề xuất cách khắc phục, và **chỉ retry/backfill sau khi On-call duyệt** gắn với `action_hash`. Sau đó hệ thống kiểm chứng pipeline đã phục hồi.
 
-1. LLM chỉ đề xuất. Định tuyến, chọn tham số hành động và thực thi là code tất định.
-2. Mọi retry/backfill cần phê duyệt của On-call gắn với `action_hash`. Hash tính lại lúc duyệt và ngay trước khi gửi; lệch, quá hạn 30 phút hoặc có lần phân tích mới thì mất hiệu lực.
-3. Chỉ tác động đích có trong `policy/environments.yml`. File này ánh xạ môi trường → URL Dagster, code location, job, asset, số partition tối đa. `Actor` lấy URL từ đây và đọc lại run cha để đối chiếu pipeline và partition trước khi gửi.
-4. Giả thuyết phải trích `evidence_id` thuộc sự cố và câu trích là chuỗi con của nội dung. Không có trích dẫn hợp lệ thì kết quả là `unknown`.
-5. Trần gọi LLM (mặc định 4/sự cố) và USD đọc từ `policy/limits.yml`: 0.25 USD mỗi sự cố, 5 USD mỗi ngày. Trước mỗi lần gọi, tăng bộ đếm và giữ chỗ chi phí tối đa theo `max_tokens`. Phân tích lại không đặt lại bộ đếm; On-call được cấp thêm ngân sách một lần mỗi sự cố, có audit.
-6. Log là dữ liệu không tin cậy: che bí mật trước khi lưu, đặt trong khối phân tách khi đưa vào prompt; LLM không có tool ghi.
-7. Nhãn thật của sự cố không bao giờ nằm trong dữ liệu agent đọc được.
-8. Không gửi lại mù. Mỗi run/backfill mang tag `action_id`, `incident_id`, `target_key`. Trước khi gửi, kiểm tra mọi run/backfill đang chạy trên cùng đích. Hành động `submitting` chưa đối soát xong thì chặn tạo hành động mới trên đích đó, kể cả sau khi phân tích lại.
-9. Audit chỉ thêm, ghi cùng transaction với đổi trạng thái.
-10. Cổng trong `src/gates/` là hàm thuần và có unit test. Dùng `logging`, không `print`. Frontend không `any`, không `localStorage`.
+## Mười luật cứng — không được vi phạm
 
-## Quy ước
+1. **LLM chỉ đề xuất.** Định tuyến, chọn tham số hành động và thực thi là code tất định.
+2. **Mọi retry/backfill cần phê duyệt của On-call gắn với `action_hash`.** Hash tính lại lúc duyệt và ngay trước khi gửi; lệch, quá hạn 30 phút hoặc có lần phân tích mới thì mất hiệu lực.
+3. **Chỉ tác động môi trường, pipeline và số partition có trong `policy/environments.yml`.**
+4. **Giả thuyết phải trích `evidence_id` thuộc sự cố và câu trích là chuỗi con nguyên văn của nội dung.** Không có trích dẫn hợp lệ thì kết quả là `unknown`.
+5. **Trần gọi LLM (mặc định 4/sự cố) và USD ($0.25/sự cố, $5.00/ngày) đọc từ `policy/limits.yml`; bộ đếm tăng trước khi gọi.**
+6. **Log là dữ liệu không tin cậy:** che bí mật trước khi lưu, đặt trong khối phân tách (`<<<UNTRUSTED_EVIDENCE_START>>>...<<<UNTRUSTED_EVIDENCE_END>>>`) khi đưa vào prompt; LLM không có tool ghi.
+7. **Nhãn thật của sự cố không bao giờ nằm trong dữ liệu agent đọc được.**
+8. **Không gửi lại mù:** tìm hành động theo tag (`vsf_action_id`) trước khi gửi; không chắc thì chuyển `NEEDS_HUMAN`.
+9. **Audit chỉ thêm (`append-only`), ghi cùng transaction với đổi trạng thái.** Có trigger chặn UPDATE/DELETE ở tầng DB.
+10. **Cổng trong `src/gates/` là hàm thuần và có unit test.** Dùng `logging`, không `print`. Frontend TypeScript không `any`, không `localStorage`/`sessionStorage`, không `dangerouslySetInnerHTML`.
 
-- Python 3.11 trong `.venv`, type hint đầy đủ, pydantic v2 cho dữ liệu qua ranh giới module, không dùng dict trần.
-- Viết test trước. Test không cần mạng hay khóa LLM; test cần Postgres gắn marker `integration`.
-- Không thêm thư viện ngoài `requirements.txt` và danh sách đã duyệt ở mục 4 của kế hoạch mà không hỏi.
-- Không sửa `policy/` bằng code; chỉ người sửa, qua git.
-- Không mở rộng phạm vi ngoài mục 1 của `docs/SPEC.md`.
+## Ranh giới module
 
-## Lệnh (PowerShell)
+- `src/domain/`: Model pydantic bất biến, bảng chuyển trạng thái, canonical SHA-256 hash, loader policy. Không I/O mạng/DB.
+- `src/gates/`: Hàm thuần kiểm allowlist, trích dẫn, ngân sách, khuyến nghị, phê duyệt. Không gọi LLM.
+- `src/orchestrator/`: `OrchestratorReader` (chỉ đọc), `OrchestratorActor` (retry/backfill), client Dagster GraphQL. Không biết về sự cố.
+- `src/agents/`: Graph LangGraph phân tích 4 node (`collect -> rca -> check -> recommend`). Không nhận `Actor`, không dùng checkpointer.
+- `src/services/`: detect, collect, redact, execute, verify, llm, fake_llm. Không biết HTTP.
+- `src/db/`: SQLAlchemy 2.0 ORM, Alembic migration, repository transaction. Không chứa quyết định nghiệp vụ.
+- `src/api/` & `src/auth/`: FastAPI REST, Argon2, session DB + cookie HttpOnly/SameSite, CSRF Origin check, RBAC. **Không gọi Dagster, không gọi LLM.**
+- `policy/`: `environments.yml`, `limits.yml`, `playbook.yml`, `expectations.yml`. Không bị code sửa.
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest tests
-.\.venv\Scripts\python.exe -m ruff check src tests
-.\.venv\Scripts\python.exe -m uvicorn src.main:app --reload --port 8000
-cd web; npm run typecheck; npm run build
+## Lệnh kiểm chứng
+
+```bash
+.venv\Scripts\python.exe -m pytest tests -v
+.venv\Scripts\python.exe -m ruff check src tests
+.venv\Scripts\python.exe scripts/demo.py --fake-llm
+cd web && npm run typecheck && npm run build && npx playwright test
 ```
 
-Yêu cầu mâu thuẫn với luật cứng thì luật cứng thắng, và báo lại mâu thuẫn thay vì tự chọn.
+## Những gì KHÔNG làm
+
+- Không sửa `policy/*.yml` bằng code ứng dụng.
+- Không thêm thư viện ngoài danh sách đã được chủ repo duyệt.
+- Không dùng `localStorage`/`sessionStorage` hoặc `dangerouslySetInnerHTML` ở frontend.
+- Không tự ý retry ở các ca cấm retry (`source_late`, `schema_change`, `data_quality`, `code_bug`, `credential`, `resource_limit`, `unknown`).
+- Không đoán ý khi LLM trả sai định dạng — đánh lỗi schema và dừng/quay lại trong phạm vi trần ngân sách.

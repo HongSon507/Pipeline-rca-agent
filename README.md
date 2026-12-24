@@ -1,51 +1,56 @@
-# Pipeline RCA Agent
+# VSF Pipeline — AI Agent Giám Sát & Phân Tích Nguyên Nhân Gốc (RCA)
 
-Agent giám sát pipeline dữ liệu: khi có lỗi thì thu thập log, metric và lineage, phân tích nguyên nhân gốc, đề xuất
-cách khắc phục, và chỉ retry/backfill sau khi kỹ sư duyệt.
+Agent giám sát pipeline dữ liệu: khi có lỗi hoặc dữ liệu trễ, hệ thống tự thu thập bằng chứng (log, metric, lineage, schema diff), phân tích nguyên nhân gốc có trích dẫn nguyên văn, đề xuất cách khắc phục theo playbook, và **chỉ retry/backfill sau khi kỹ sư On-call phê duyệt** gắn với `action_hash`.
 
-Đặc tả: [docs/SPEC.md](docs/SPEC.md). Kế hoạch xây: [plans/pipeline-rca-agent.md](plans/pipeline-rca-agent.md).
+Đặc tả đầy đủ: [docs/SPEC.md](docs/SPEC.md) · Kế hoạch: [plans/pipeline-rca-agent.md](plans/pipeline-rca-agent.md) · ADR Dagster: [docs/adr/001-dagster.md](docs/adr/001-dagster.md).
 
-## Hiện trạng
+## Kiến trúc
 
-Mới có khung: `src/` là FastAPI với `/health`, `web/` là một trang Next.js trống. Chưa có agent.
+- **Backend API (`src/main.py`, `src/api/`, `src/auth/`)**: FastAPI, xác thực Argon2 + session DB (cookie `HttpOnly`/`SameSite`), phân quyền `on_call` / `viewer`, kiểm tra CSRF Origin. Không giữ khóa LLM hay kết nối Dagster.
+- **Worker (`src/worker.py`)**: Phát hiện lỗi, thu bằng chứng (đã che bí mật), chạy graph LangGraph RCA (`collect -> rca -> check -> recommend`), thực thi qua `OrchestratorActor` sau khi qua đủ cổng an toàn, kiểm chứng phục hồi.
+- **Chính sách (`policy/`)**: `environments.yml`, `limits.yml`, `playbook.yml`, `expectations.yml` — do con người quản lý qua git.
+- **Giao diện (`web/`)**: Next.js 16 + React 19 (Precision Light Ops), proxy cùng origin tới API, Light/Dark theme qua SSR cookie (không `localStorage`/`sessionStorage`), bảng đáp ứng mobile, log viewer văn bản thuần có highlight trích dẫn, sơ đồ Asset Lineage SVG, Schema Diff, hộp duyệt HITL dùng `<dialog>`.
 
-## Chạy
-
-Giao diện (Node 24), mở <http://localhost:3000>:
+## Chạy cục bộ nhanh (không cần OpenAI key hay Docker)
 
 ```bash
+# 1. Cài đặt & migration DB
+py -3.11 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m alembic upgrade head
+
+# 2. Chạy demo trọn vẹn Scenario #3 & #4 với --fake-llm
+.venv\Scripts\python.exe scripts/demo.py --fake-llm
+
+# 3. Seed dữ liệu mẫu phong phú cho giao diện Web
+.venv\Scripts\python.exe scripts/demo.py --seed-ui
+
+# 4. Chạy Backend API (http://127.0.0.1:8000/docs)
+.venv\Scripts\python.exe -m uvicorn src.main:app --reload --port 8000
+
+# 5. Chạy Frontend Next.js (http://localhost:3000)
 cd web
 npm ci
 npm run dev
 ```
 
-Backend (Python 3.11), Swagger ở <http://localhost:8000/docs>:
+Tài khoản mẫu khi chạy `--seed-ui`:
+- On-call: `oncall@vsf.local` / `OnCall!2026`
+- Viewer: `viewer@vsf.local` / `Viewer!2026`
+
+## Chạy với Docker Compose (Postgres + pgvector + Dagster + API + Worker + Web)
 
 ```bash
-python3.11 -m venv .venv            # Windows: py -3.11 -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env                 # chưa cần điền OPENAI_API_KEY
-uvicorn src.main:app --reload --port 8000
+cp .env.example .env
+docker compose up --build
 ```
-
-Hoặc chạy backend bằng Docker: `docker compose up --build` (cũng cần file `.env`).
 
 ## Kiểm thử
 
 ```bash
-pytest tests/
-ruff check src/ tests/
-cd web && npm run typecheck && npm run build
-```
-
-## Cấu trúc
-
-```
-src/       Backend FastAPI
-tests/     Test backend
-web/       Giao diện Next.js
-scripts/   setup.sh
+.venv\Scripts\python.exe -m pytest tests -v
+.venv\Scripts\python.exe -m ruff check src tests
+cd web && npm run typecheck && npm run build && npx playwright test
 ```
 
 ## License
