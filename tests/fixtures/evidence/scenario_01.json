@@ -1,0 +1,11 @@
+{
+  "scenario_id": "1",
+  "pipeline": "daily_sales_pipeline",
+  "environment": "sandbox",
+  "kind": "data_late",
+  "partition": "2026-12-24",
+  "evidence": [
+    {"id": "ev-s1-log", "kind": "log", "content": "Detected data_late: missing_materialization gold_daily_revenue for partition 2026-12-24"},
+    {"id": "ev-s1-probe", "kind": "source_probe", "content": "connectivity_ok=True\nwatermark=2026-12-23T05:30:00Z\npartition=2026-12-24\nhas_partition_data=False"}
+  ]
+}

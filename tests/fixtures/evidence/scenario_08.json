@@ -1,0 +1,10 @@
+{
+  "scenario_id": "8",
+  "pipeline": "daily_sales_pipeline",
+  "environment": "sandbox",
+  "kind": "check_failed",
+  "partition": "2026-12-23",
+  "evidence": [
+    {"id": "ev-s8-log", "kind": "log", "content": "ERROR asset check failed: unique_order_id (duplicate_key count=14)\nERROR asset check failed: not_null_key_and_amount (null violation count=3)"}
+  ]
+}

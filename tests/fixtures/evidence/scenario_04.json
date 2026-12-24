@@ -1,0 +1,11 @@
+{
+  "scenario_id": "4",
+  "pipeline": "daily_sales_pipeline",
+  "environment": "sandbox",
+  "kind": "run_failed",
+  "partition": "2026-12-24",
+  "evidence": [
+    {"id": "ev-s4-log", "kind": "log", "content": "ERROR Binder Error: missing column(s) ['amount'], unexpected column(s) ['gross_amount']"},
+    {"id": "ev-s4-schema", "kind": "schema", "content": "schema diff:\n- removed/missing column: amount (DOUBLE)\n+ added column: gross_amount (DOUBLE)"}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "scenario_id": "3",
+  "pipeline": "daily_sales_pipeline",
+  "environment": "sandbox",
+  "kind": "run_failed",
+  "partition": "2026-12-24",
+  "evidence": [
+    {"id": "ev-s3-log", "kind": "log", "content": "ERROR ConnectionTimeoutError: timed out connecting to source feed endpoint after 15.0s"},
+    {"id": "ev-s3-probe", "kind": "source_probe", "content": "connectivity_ok=True\ndetail=probe ok\nwatermark=2026-12-24T05:30:00Z\nhas_partition_data=True"}
+  ]
+}

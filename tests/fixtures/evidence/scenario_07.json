@@ -1,0 +1,10 @@
+{
+  "scenario_id": "7",
+  "pipeline": "daily_sales_pipeline",
+  "environment": "sandbox",
+  "kind": "run_failed",
+  "partition": "2026-12-21",
+  "evidence": [
+    {"id": "ev-s7-log", "kind": "log", "content": "ERROR IOException: Could not set lock on file 'warehouse.duckdb': conflicting lock is held by another run"}
+  ]
+}
