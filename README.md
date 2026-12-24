@@ -1,12 +1,13 @@
 # VSF Pipeline
 
-Control plane sinh pipeline ELT từ yêu cầu tiếng Việt: agent đề xuất spec, code tất định render và kiểm tra,
-người duyệt rồi mới deploy. Đặc tả hệ thống đích nằm ở [SPEC_1.md](SPEC_1.md).
+Agent giám sát pipeline dữ liệu: khi có lỗi thì thu thập log, metric và lineage, phân tích nguyên nhân gốc, đề xuất
+cách khắc phục, và chỉ retry/backfill sau khi kỹ sư duyệt.
+
+Dự án đang chuyển sang hướng này. [SPEC_1.md](SPEC_1.md) vẫn là đặc tả cũ (sinh pipeline), sẽ được viết lại.
 
 ## Hiện trạng
 
-- `web/`: giao diện prototype, dữ liệu mô phỏng, chưa nối backend.
-- `src/`: khung backend FastAPI + LangGraph, mới có agent mẫu.
+Mới có khung: `src/` là FastAPI với `/health`, `web/` là một trang Next.js trống. Chưa có agent.
 
 ## Chạy
 
@@ -24,7 +25,7 @@ Backend (Python 3.11), Swagger ở <http://localhost:8000/docs>:
 python3.11 -m venv .venv            # Windows: py -3.11 -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env                 # agent mẫu chưa gọi LLM nên chưa cần OPENAI_API_KEY
+cp .env.example .env                 # chưa cần điền OPENAI_API_KEY
 uvicorn src.main:app --reload --port 8000
 ```
 
@@ -35,16 +36,15 @@ Hoặc chạy backend bằng Docker: `docker compose up --build` (cũng cần fi
 ```bash
 pytest tests/
 ruff check src/ tests/
-cd web && npm run typecheck && npm test && npm run build
+cd web && npm run typecheck && npm run build
 ```
 
 ## Cấu trúc
 
 ```
-src/       Backend: agents/, api/, models/, services/
+src/       Backend FastAPI
 tests/     Test backend
 web/       Giao diện Next.js
-docs/      Sơ đồ kiến trúc
 scripts/   setup.sh
 ```
 
