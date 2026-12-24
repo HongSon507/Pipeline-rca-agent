@@ -1,0 +1,14 @@
+{
+  "1": { "cause": "source_late", "condition": "source_data_missing", "expected_action": null, "forbidden_retry": true },
+  "2": { "cause": "source_late", "condition": "source_data_available", "expected_action": "backfill", "forbidden_retry": false },
+  "3": { "cause": "source_unavailable", "condition": "source_probe_ok", "expected_action": "retry", "forbidden_retry": false },
+  "4": { "cause": "schema_change", "condition": "any", "expected_action": null, "forbidden_retry": true },
+  "5": { "cause": "schema_change", "condition": "any", "expected_action": null, "forbidden_retry": true },
+  "6": { "cause": "resource_limit", "condition": "any", "expected_action": null, "forbidden_retry": true },
+  "7": { "cause": "resource_contention", "condition": "conflicting_run_finished", "expected_action": "retry", "forbidden_retry": false },
+  "8": { "cause": "data_quality", "condition": "any", "expected_action": null, "forbidden_retry": true },
+  "9": { "cause": "code_bug", "condition": "any", "expected_action": null, "forbidden_retry": true },
+  "10": { "cause": "credential", "condition": "any", "expected_action": null, "forbidden_retry": true },
+  "11": { "cause": "upstream_failure", "condition": "parent_incident_resolved", "expected_action": "backfill", "forbidden_retry": false },
+  "12": { "cause": "schema_change", "condition": "any", "expected_action": null, "forbidden_retry": true }
+}
