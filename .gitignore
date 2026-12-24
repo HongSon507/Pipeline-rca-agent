@@ -55,6 +55,7 @@ out/
 *.pyc
 *.pyo
 
-# AI logs — tracked structure, ignored content
-.ai-log/*.jsonl
-.ai-log/archive/
+*.tsbuildinfo
+
+# Log prompt cũ còn trên máy, không commit
+.ai-log/

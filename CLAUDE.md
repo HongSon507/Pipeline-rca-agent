@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-File này Claude Code đọc mỗi phiên. Đặc tả đầy đủ nằm ở `SPEC.md` — đọc nó trước khi viết bất kỳ module nào.
+File này Claude Code đọc mỗi phiên. Đặc tả đầy đủ nằm ở `SPEC_1.md` — đọc nó trước khi viết bất kỳ module nào.
 
 ## Dự án là gì
 
@@ -11,7 +11,7 @@ Control plane cho việc sinh pipeline ELT. Nhận yêu cầu tiếng Việt, si
 ## Bảy luật cứng — không được vi phạm
 
 1. **LLM không viết code tự do.** Node `codegen` xuất ra JSON spec. Code thật do Jinja template render. Ngoại lệ duy nhất: biểu thức SQL bên trong `transform.metrics[].expr` và `transform.filters[]`, và chỗ đó phải qua cổng `ast`.
-2. **LLM không quyết định định tuyến.** Việc đi tiếp, quay lui hay dừng do máy trạng thái tất định quyết, theo bảng trong `SPEC.md`. Không bao giờ hỏi LLM "có nên thử lại không".
+2. **LLM không quyết định định tuyến.** Việc đi tiếp, quay lui hay dừng do máy trạng thái tất định quyết, theo bảng trong `SPEC_1.md`. Không bao giờ hỏi LLM "có nên thử lại không".
 3. **LLM không chạy shell.** Không có node nào được gọi `subprocess` với chuỗi do LLM sinh.
 4. **Không có credential prod trong môi trường.** Agent chỉ thấy connection tới sandbox. Đây là ràng buộc môi trường, không phải lời dặn trong prompt.
 5. **Mọi lần ghi ra ngoài sandbox đều cần phê duyệt gắn với `files_hash`.** File đổi sau khi duyệt thì phê duyệt mất hiệu lực.
@@ -50,12 +50,12 @@ make demo          # chạy trọn kịch bản vàng, không cần người b�
 
 ## Những gì KHÔNG làm
 
-- Không thêm thư viện ngoài danh sách trong `SPEC.md` mà không hỏi.
+- Không thêm thư viện ngoài danh sách trong `SPEC_1.md` mà không hỏi.
 - Không dùng `localStorage`/`sessionStorage` trong frontend artifact.
-- Không tự mở rộng phạm vi. Danh sách ngoài phạm vi nằm trong `SPEC.md`, tôn trọng nó.
+- Không tự mở rộng phạm vi. Danh sách ngoài phạm vi nằm trong `SPEC_1.md`, tôn trọng nó.
 - Không sửa file trong `policy/` bằng code. Chỉ con người sửa, qua git.
 - Không viết code xử lý trường hợp "nếu LLM trả về sai định dạng thì đoán ý". Sai định dạng thì fail cổng `spec_schema` và quay lại codegen.
 
 ## Khi bí
 
-Nếu một yêu cầu trong `SPEC.md` mâu thuẫn với luật cứng ở trên, luật cứng thắng, và báo lại mâu thuẫn thay vì tự chọn.
+Nếu một yêu cầu trong `SPEC_1.md` mâu thuẫn với luật cứng ở trên, luật cứng thắng, và báo lại mâu thuẫn thay vì tự chọn.

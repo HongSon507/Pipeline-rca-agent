@@ -16,8 +16,6 @@
 
 Trong MVP, **deploy nghĩa là ghi vào code location của Dagster ở môi trường sandbox**. Thao tác phê duyệt trên web là *bản ghi quyết định*, không thay thế quy trình review và merge lên production. Luồng pull request và merge nằm trong thiết kế đích (mục 9.5, mức D2), không nằm trong MVP.
 
-Nêu câu này trong báo cáo và khi bảo vệ, trước khi hội đồng hỏi.
-
 ---
 
 ## 1. Mục tiêu và định vị
