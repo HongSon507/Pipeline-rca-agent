@@ -1,9 +1,9 @@
-# VSF Pipeline
+# Pipeline RCA Agent
 
 Agent giám sát pipeline dữ liệu: khi có lỗi thì thu thập log, metric và lineage, phân tích nguyên nhân gốc, đề xuất
 cách khắc phục, và chỉ retry/backfill sau khi kỹ sư duyệt.
 
-Dự án đang chuyển sang hướng này. [SPEC_1.md](SPEC_1.md) vẫn là đặc tả cũ (sinh pipeline), sẽ được viết lại.
+Đặc tả: [docs/SPEC.md](docs/SPEC.md). Kế hoạch xây: [plans/pipeline-rca-agent.md](plans/pipeline-rca-agent.md).
 
 ## Hiện trạng
 

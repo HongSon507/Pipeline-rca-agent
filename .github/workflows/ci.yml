@@ -30,3 +30,29 @@ jobs:
         env:
           APP_ENV: test
           OPENAI_API_KEY: test-key
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t rca .
+      - name: Container trả /health trên cổng từ PORT
+        run: |
+          docker run -d --name rca -e PORT=9000 -p 9000:9000 rca
+          curl --fail --retry 15 --retry-delay 1 --retry-all-errors http://localhost:9000/health || { docker logs rca; exit 1; }

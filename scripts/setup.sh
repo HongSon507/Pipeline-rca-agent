@@ -1,9 +1,9 @@
 #!/bin/bash
-# Cài môi trường cho VSF Pipeline
+# Cài môi trường cho Pipeline RCA Agent
 
 set -e
 
-echo "=== VSF Pipeline Setup ==="
+echo "=== Pipeline RCA Agent Setup ==="
 
 # Check Python version
 python3 -c "import sys; assert sys.version_info >= (3, 11), 'Python 3.11+ required'"
