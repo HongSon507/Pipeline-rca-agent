@@ -1,0 +1,15 @@
+policy_version: "2026-12-25.1"
+
+max_llm_calls_per_incident: 4
+max_usd_per_incident: 0.25
+max_usd_per_day: 5.00
+max_actions_per_incident: 2
+max_budget_bumps_per_incident: 1
+budget_bump_calls: 2
+budget_bump_usd: 0.25
+approval_ttl_minutes: 30
+verify_timeout_minutes: 15
+llm_timeout_seconds: 20
+llm_temperature: 0.0
+llm_max_tokens: 1500
+send_redacted_logs_to_openai: true

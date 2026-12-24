@@ -1,0 +1,33 @@
+policy_version: "2026-12-25.1"
+
+expectations:
+  - environment: "sandbox"
+    pipeline: "daily_sales_pipeline"
+    target_asset: "gold_daily_revenue"
+    upstream_assets:
+      - "raw_orders"
+      - "bronze_orders"
+      - "silver_orders"
+    cadence: "daily"
+    expected_by_utc_hour: 6
+    max_freshness_lag_minutes: 180
+
+  - environment: "staging"
+    pipeline: "daily_sales_pipeline"
+    target_asset: "gold_daily_revenue"
+    upstream_assets:
+      - "raw_orders"
+      - "bronze_orders"
+      - "silver_orders"
+    cadence: "daily"
+    expected_by_utc_hour: 6
+    max_freshness_lag_minutes: 120
+
+  - environment: "sandbox"
+    pipeline: "orders_etl_pipeline"
+    target_asset: "orders_feed"
+    upstream_assets:
+      - "raw_orders"
+    cadence: "daily"
+    expected_by_utc_hour: 5
+    max_freshness_lag_minutes: 120

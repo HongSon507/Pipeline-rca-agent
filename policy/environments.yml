@@ -1,0 +1,36 @@
+policy_version: "2026-12-25.1"
+
+environments:
+  sandbox:
+    dagster_url: "http://127.0.0.1:3001/graphql"
+    code_location: "vsf_pipelines"
+    pipelines:
+      - "daily_sales_pipeline"
+      - "orders_etl_pipeline"
+    jobs:
+      - "daily_sales_job"
+      - "orders_etl_job"
+    assets:
+      - "raw_orders"
+      - "bronze_orders"
+      - "silver_orders"
+      - "gold_daily_revenue"
+      - "orders_feed"
+    max_partitions: 7
+
+  staging:
+    dagster_url: "http://dagster-webserver:3000/graphql"
+    code_location: "vsf_pipelines"
+    pipelines:
+      - "daily_sales_pipeline"
+      - "orders_etl_pipeline"
+    jobs:
+      - "daily_sales_job"
+      - "orders_etl_job"
+    assets:
+      - "raw_orders"
+      - "bronze_orders"
+      - "silver_orders"
+      - "gold_daily_revenue"
+      - "orders_feed"
+    max_partitions: 3

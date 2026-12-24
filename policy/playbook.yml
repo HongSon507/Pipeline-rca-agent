@@ -1,0 +1,100 @@
+policy_version: "2026-12-25.1"
+
+rules:
+  - cause: "source_late"
+    condition: "source_data_available"
+    action_type: "backfill"
+    strategy: "PARTITION_BACKFILL"
+    forbidden_retry: false
+    guidance_vi: "Dữ liệu nguồn của partition đã sẵn sàng. Đề xuất backfill đúng partition bị thiếu."
+
+  - cause: "source_late"
+    condition: "source_data_missing"
+    action_type: null
+    strategy: null
+    forbidden_retry: true
+    guidance_vi: "Nguồn chưa có dữ liệu cho partition này. Không retry; thông báo chủ nguồn dữ liệu và theo dõi lại."
+
+  - cause: "source_unavailable"
+    condition: "source_probe_ok"
+    action_type: "retry"
+    strategy: "FROM_FAILURE"
+    forbidden_retry: false
+    guidance_vi: "Nguồn đã phản hồi bình thường qua phép thăm dò chỉ đọc. Đề xuất retry từ bước lỗi."
+
+  - cause: "source_unavailable"
+    condition: "source_probe_failed"
+    action_type: null
+    strategy: null
+    forbidden_retry: true
+    guidance_vi: "Nguồn vẫn không truy cập được. Chưa retry; cần kiểm tra hạ tầng hoặc kết nối mạng."
+
+  - cause: "resource_contention"
+    condition: "conflicting_run_finished"
+    action_type: "retry"
+    strategy: "FROM_FAILURE"
+    forbidden_retry: false
+    guidance_vi: "Run tranh chấp tài nguyên đã kết thúc. Đề xuất retry từ bước lỗi."
+
+  - cause: "resource_contention"
+    condition: "conflicting_run_active"
+    action_type: null
+    strategy: null
+    forbidden_retry: true
+    guidance_vi: "Vẫn còn run tranh chấp đang chạy. Chờ run kia hoàn tất trước khi đề xuất retry."
+
+  - cause: "upstream_failure"
+    condition: "parent_incident_resolved"
+    action_type: "backfill"
+    strategy: "PARTITION_BACKFILL"
+    forbidden_retry: false
+    guidance_vi: "Sự cố ở asset thượng nguồn đã RESOLVED. Đề xuất backfill asset hạ nguồn cho partition bị ảnh hưởng."
+
+  - cause: "upstream_failure"
+    condition: "parent_incident_open"
+    action_type: null
+    strategy: null
+    forbidden_retry: true
+    guidance_vi: "Asset thượng nguồn vẫn đang có sự cố chưa giải quyết. Xử lý gốc trước, không retry hạ nguồn."
+
+  - cause: "schema_change"
+    condition: "any"
+    action_type: null
+    strategy: null
+    forbidden_retry: true
+    guidance_vi: "Phát hiện thay đổi schema (đổi tên hoặc kiểu cột). Tuyệt đối không retry; cần kỹ sư cập nhật hợp đồng schema/SQL."
+
+  - cause: "data_quality"
+    condition: "any"
+    action_type: null
+    strategy: null
+    forbidden_retry: true
+    guidance_vi: "Lỗi chất lượng dữ liệu (khóa trùng hoặc NULL). Không retry; phối hợp chủ nguồn làm sạch dữ liệu."
+
+  - cause: "code_bug"
+    condition: "any"
+    action_type: null
+    strategy: null
+    forbidden_retry: true
+    guidance_vi: "Lỗi logic code transform lặp lại trên đầu vào bình thường. Không retry; gợi ý rollback thủ công bản deploy gần nhất."
+
+  - cause: "credential"
+    condition: "any"
+    action_type: null
+    strategy: null
+    forbidden_retry: true
+    guidance_vi: "Credential hoặc token hết hạn/bị từ chối (401/403). Không retry; xoay khóa bảo mật trước."
+
+  - cause: "resource_limit"
+    condition: "any"
+    action_type: null
+    strategy: null
+    forbidden_retry: true
+    guidance_vi: "Hết tài nguyên/OOM do dữ liệu tăng vọt. Không retry nguyên trạng; cần tăng bộ nhớ hoặc chia nhỏ batch."
+
+  - cause: "unknown"
+    condition: "any"
+    action_type: null
+    strategy: null
+    forbidden_retry: true
+    guidance_vi: "Không đủ bằng chứng xác thực hoặc các giả thuyết xung đột nhau. Chuyển kỹ sư On-call xử lý."
